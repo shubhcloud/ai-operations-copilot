@@ -2,31 +2,77 @@
 from ai_copilot.llm_client import chat
 
 
-# Step 1: Prepare the prompt
+print("=" * 60)
+print("MODULE 1 - LAB 1: FIRST LLM API CALL")
+print("=" * 60)
+
+
+# STEP 1: Prepare the prompt
+print("\n[STEP 1] Preparing the prompt...")
+
+prompt = "Explain Kubernetes in three simple sentences."
+
+print("User Prompt:", prompt)
+
+
+# STEP 2: Create the message
+print("\n[STEP 2] Creating the message...")
+
 messages = [
     {
         "role": "user",
-        "content": "Explain Kubernetes in three simple sentences."
+        "content": prompt
     }
 ]
 
-
-# Step 2: Send the prompt to the LLM
-response = chat(messages)
-print("Finish Reason:", response.choices[0].finish_reason)
-print("AI Content:", response.choices[0].message.content)
-
-# Step 3: Display the model's answer
-print("\n===== AI RESPONSE =====\n")
-print(response.choices[0].message.content)
+print("Message created successfully!")
+print("Message:", messages)
 
 
-# Step 4: Display token usage
-print("\n===== TOKEN USAGE =====\n")
+# STEP 3: Call the LLM
+print("\n[STEP 3] Calling the LLM...")
 
-if response.usage:
-    print("Input Tokens:", response.usage.prompt_tokens)
-    print("Output Tokens:", response.usage.completion_tokens)
-    print("Total Tokens:", response.usage.total_tokens)
-else:
-    print("Token usage was not provided by the API.")
+try:
+
+    response = chat(messages)
+
+    print("\n[STEP 4] Extracting the AI response...")
+
+    ai_answer = response.choices[0].message.content
+
+    print("\n" + "=" * 60)
+    print("AI GENERATED RESPONSE")
+    print("=" * 60)
+
+    print(ai_answer)
+
+    print("\n" + "=" * 60)
+    print("TOKEN USAGE")
+    print("=" * 60)
+
+    # STEP 5: Display token information
+    if response.usage:
+
+        input_tokens = response.usage.prompt_tokens
+        output_tokens = response.usage.completion_tokens
+        total_tokens = response.usage.total_tokens
+
+        print("Input Tokens:", input_tokens)
+        print("Output Tokens:", output_tokens)
+        print("Total Tokens:", total_tokens)
+
+    else:
+        print("Token information was not returned by the API.")
+
+    print("\n[STEP 6] Lab completed successfully!")
+
+except Exception as error:
+
+    print("\n[ERROR] Something went wrong!")
+    print("Error Type:", type(error).__name__)
+    print("Error Details:", error)
+
+
+print("\n" + "=" * 60)
+print("END OF LAB 1")
+print("=" * 60)
