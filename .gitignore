@@ -1,0 +1,23 @@
+
+# Python virtual environment
+.venv/
+
+# API keys and local configuration
+.env
+.env.local
+.env.*
+
+# Keep safe configuration templates
+!.env.nvidia
+!.env.ollama
+
+# Python generated files
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Local model and vector data
+storage/
+
+# VS Code local settings
+.vscode/
