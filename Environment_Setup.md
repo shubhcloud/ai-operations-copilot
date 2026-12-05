@@ -1,6 +1,6 @@
 # Environment Setup — AI Operations Copilot
   
-**Environment:** Windows 10, Visual Studio Code, Python, Git, and NVIDIA NIM  
+**Environment:** Visual Studio Code, Python, Git, and NVIDIA NIM  
 **Scope:** Set up the shared course repository and LLM client. The lab-specific `main.py` is created in the separate Lab demonstration.
 
 ## 1. Prerequisites
