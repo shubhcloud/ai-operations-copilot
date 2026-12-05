@@ -1,8 +1,7 @@
 # Environment Setup — AI Operations Copilot
-
-**Course:** From LLM Fundamentals to Agentic AI  
+  
 **Environment:** Windows 10, Visual Studio Code, Python, Git, and NVIDIA NIM  
-**Scope:** Set up the shared course repository and LLM client. The lab-specific `main.py` is created in the separate Lab 1 demonstration.
+**Scope:** Set up the shared course repository and LLM client. The lab-specific `main.py` is created in the separate Lab demonstration.
 
 ## 1. Prerequisites
 
@@ -19,7 +18,7 @@ Install or prepare the following on your Windows 10 laptop **before starting the
 | NVIDIA developer account and API key | Call the hosted Nemotron model | Generate an API key in NVIDIA's model/API portal |
 | Internet connection | Access GitHub and NVIDIA NIM | Open those websites in your browser |
 
-**You do not need** Docker, Ollama, Kubernetes, Azure, or a local GPU for Module 1, Lab 1. Do not share the real API key on-screen during the demo.
+**You do not need** Docker, Ollama, Kubernetes, Azure, or a local GPU.
 
 ### Confirm your tools
 
@@ -137,7 +136,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 The execution-policy change applies only to that PowerShell process.
 
-Upgrade pip:
+Upgrade pip (Optional):
 
 ```powershell
 python -m pip install --upgrade pip
@@ -321,7 +320,7 @@ def chat(messages, temperature=0.5, max_tokens=512):
 
 **Important:** The API client is reusable. **Do not copy this code into every `main.py`.** Each lab will import `chat()` from `ai_copilot.llm_client`.
 
-## 10. Verify the environment setup
+## 10. Verify the environment setup (Optional)
 
 From the repository root, with `.venv` active, run:
 
@@ -351,7 +350,7 @@ Expected output:
 
 You can now show the final folders in the VS Code Explorer. The setup portion of the demo is complete.
 
-## 11. Save the environment setup to GitHub (optional after the demo)
+## 11. Save the environment setup to GitHub (Optional)
 
 **Before committing:** Ensure `.env.nvidia` still contains only the placeholder key and `.env` is ignored.
 
@@ -359,7 +358,7 @@ You can now show the final folders in the VS Code Explorer. The setup portion of
 git status
 git add .
 git commit -m "Set up shared Python environment and NVIDIA LLM client"
-git push -u origin HEAD
+git push -u origin main
 ```
 
 This uploads the setup files to the branch you cloned. Do **not** add `.env` manually or use `git add -f .env`.
@@ -368,15 +367,14 @@ This uploads the setup files to the branch you cloned. Do **not** add `.env` man
 
 ### Demo completion checklist
 
-- [ ] Created an **empty** GitHub repository
-- [ ] Cloned the repository and opened it in VS Code
-- [ ] Created the `module-01/lab-01` and `src/ai_copilot` folders
-- [ ] Created and activated `.venv`
-- [ ] Created `pyproject.toml` and installed project dependencies
-- [ ] Created safe `.env.nvidia` and local `.env`
-- [ ] Created `.gitignore`
-- [ ] Added the complete `llm_client.py` implementation
-- [ ] Successfully imported the shared client
-- [ ] Confirmed `.env` is ignored by Git
+- [1] Created an **empty** GitHub repository
+- [2] Cloned the repository and opened it in VS Code
+- [3] Created the `module-01/lab-01` and `src/ai_copilot` folders
+- [4] Created and activated `.venv`
+- [5] Created `pyproject.toml` and installed project dependencies
+- [6] Created safe `.env.nvidia` and local `.env`
+- [7] Created `.gitignore`
+- [8] Added the complete `llm_client.py` implementation
+- [9] Successfully imported the shared client
+- [10] Confirmed `.env` is ignored by Git
 
-**Next demo:** Add the actual code to `module-01/lab-01/main.py`, call `chat()`, print Nemotron's answer, and show token usage.
