@@ -154,7 +154,7 @@ and optimized application memory usage.
 """
 
     prompt3 = f"""
-You are analyzing a fictional Kubernetes incident.
+You are analyzing the Kubernetes incident.
 
 Use only the incident report below.
 
@@ -195,12 +195,6 @@ and how did the DevOps team resolve it?
 
     print("\nExperiment 3 - Providing Context")
     print("Check whether the model uses the incident report.")
-
-    print("\nExpected Learning:")
-    print("1. LLMs can generate unsupported information.")
-    print("2. Clear instructions can reduce hallucination risk.")
-    print("3. Providing relevant context can improve reliability.")
-    print("4. LLM responses should still be verified.")
 
     print("\nAll three experiments have been completed.")
 
