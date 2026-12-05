@@ -5,7 +5,7 @@
 
 ## 1. Prerequisites
 
-Install or prepare the following on your Windows 10 laptop **before starting the demo**.
+Install or prepare the following **before starting the demo**.
 
 | Prerequisite | Purpose | How to check |
 |---|---|---|
