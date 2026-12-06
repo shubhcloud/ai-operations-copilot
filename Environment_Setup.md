@@ -103,15 +103,15 @@ The structure at this stage will be:
 ai-operations-copilot/
 ├── module-01/
 │   └── lab-01/
-│       └── main.py               # empty for now
+│       └── main.py               
 ├── src/
 │   └── ai_copilot/
-│       ├── __init__.py           # empty package initializer
+│       ├── __init__.py           
 │       └── llm_client.py         # shared API client
-├── .env.nvidia                    # to be created
-├── .env                           # local-only copy
-├── .gitignore                     # to be created
-└── pyproject.toml                 # to be created
+├── .env.nvidia                    
+├── .env                           
+├── .gitignore                     
+└── pyproject.toml                 
 ```
 
 **Why this structure?** Every lab will get its own folder and `main.py`, while the reusable LLM client stays under `src/ai_copilot/`. Later modules can import the same `chat()` function instead of repeating API-connection code. We will add more module and lab folders as the course progresses.
@@ -175,8 +175,8 @@ python -m pip install -e .
 
 This installs:
 
-- **`openai`** — the Python client used with NVIDIA's OpenAI-compatible API.
-- **`python-dotenv`** — loads configuration from the `.env` file.
+- **`openai`** - the Python client used with NVIDIA's OpenAI-compatible API.
+- **`python-dotenv`** - loads configuration from the `.env` file.
 
 Editable installation lets lab scripts import `ai_copilot` from `src` without copying the client into every lab folder.
 
