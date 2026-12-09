@@ -22,7 +22,6 @@
 ## 2. Prerequisites
 
 - An active Azure subscription and permission to create a VM, networking resources, and a resource group.
-- **For the Azure CLI option:** Azure CLI installed in Windows PowerShell (installation instructions are in Section 3A).
 - Windows 10 with VS Code, Python, and PowerShell installed.
 - Windows OpenSSH client available (`ssh -V` in PowerShell).
 - Existing `ai-operations-copilot` repository cloned locally, with its `.venv` Python environment.
@@ -61,41 +60,26 @@
 
 ## 3A. Alternative: Create the same Azure VM using Azure CLI (Windows PowerShell)
 
-> **Choose one VM-creation method:** follow **Section 3 (Azure Portal)** **or** this **Section 3A (Azure CLI)**. Do not run both, because they target the same resource names. The commands below run in **Windows PowerShell / VS Code terminal**, not on the Ubuntu VM. They create Azure resources, not Python application code.
+Use **either Section 3 (Azure Portal) or this Azure CLI method**, not both for the same VM. The following commands run in **Windows PowerShell** with Azure CLI already available. No Azure CLI installation steps are included.
 
-### Step 1: Install and verify Azure CLI
+> **Note:** The CLI method generates a local SSH key named `ollama-lab-key` (without `.pem`). The portal method downloads `ollama-lab-key.pem`. When following the CLI method, use the SSH commands shown below instead of the `.pem` path in Sections 4, 5, and 8.
 
-If Azure CLI is already installed, skip the installation command:
-
-```powershell
-winget install --exact --id Microsoft.AzureCLI
-```
-
-Close and reopen PowerShell after installation, then verify:
-
-```powershell
-az version
-```
-
-If `winget` is unavailable, follow [Microsoft's Windows Azure CLI installation guide](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-windows).
-
-### Step 2: Sign in and choose the subscription
+### Step 1 — Sign in and select a subscription
 
 ```powershell
 az login
 az account list --output table
 ```
 
-If there are multiple subscriptions, select the subscription you intend to use (replace the placeholder):
+If you have more than one subscription, set the one you intend to use:
 
 ```powershell
-az account set --subscription "<YOUR_SUBSCRIPTION_ID>"
-az account show --output table
+$SUBSCRIPTION_ID = "<YOUR_SUBSCRIPTION_ID>"
+az account set --subscription $SUBSCRIPTION_ID
+az account show --query "{name:name,id:id}" --output table
 ```
 
-### Step 3: Define reusable PowerShell variables
-
-Run these assignments in the **same PowerShell session** as the following CLI commands:
+### Step 2 — Define reusable values
 
 ```powershell
 $RESOURCE_GROUP = "rg-ai-course-labs"
@@ -104,69 +88,71 @@ $VM_NAME = "vm-ollama-lab"
 $VM_SIZE = "Standard_D2s_v5"
 $VM_IMAGE = "Ubuntu2404"
 $ADMIN_USER = "azureuser"
+
+$VNET_NAME = "vnet-ollama-lab"
+$SUBNET_NAME = "subnet-ollama-lab"
 $NSG_NAME = "nsg-ollama-lab"
-$SSH_PRIVATE_KEY = "$env:USERPROFILE\.ssh\ollama-lab-key.pem"
-$SSH_PUBLIC_KEY = "$SSH_PRIVATE_KEY.pub"
+$PUBLIC_IP_NAME = "pip-ollama-lab"
+
+$SSH_KEY_PATH = "$env:USERPROFILE\.ssh\ollama-lab-key"
 ```
 
-If the region or VM size is unavailable in your subscription, change `$LOCATION` or `$VM_SIZE` before creating resources. You can check available sizes with:
+Choose another supported region or VM size if the selected SKU is unavailable for your subscription. `Ubuntu2404` refers to the Azure Ubuntu Server 24.04 LTS image alias.
+
+### Step 3 — Generate the SSH key on Windows
+
+Run the following once (do not overwrite an existing SSH private key):
 
 ```powershell
-az vm list-skus --location $LOCATION --resource-type virtualMachines --output table
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh"
+ssh-keygen -t ed25519 -f $SSH_KEY_PATH -C "ollama-lab"
 ```
 
-### Step 4: Create the resource group
+Follow the prompts for an optional passphrase. Two files are created: the **private key** (`ollama-lab-key`) and the **public key** (`ollama-lab-key.pub`). Do not commit or share the private key.
+
+### Step 4 — Create the resource group
 
 ```powershell
 az group create --name $RESOURCE_GROUP --location $LOCATION --output table
 ```
 
-### Step 5: Generate a dedicated SSH key pair on Windows
-
-First verify the OpenSSH client exists:
+### Step 5 — Create the virtual network and subnet
 
 ```powershell
-ssh -V
+az network vnet create `
+  --resource-group $RESOURCE_GROUP `
+  --location $LOCATION `
+  --name $VNET_NAME `
+  --address-prefixes "10.10.0.0/16" `
+  --subnet-name $SUBNET_NAME `
+  --subnet-prefixes "10.10.1.0/24" `
+  --output table
 ```
 
-Then create the `.ssh` folder and generate a key pair. The private key stays on Windows; Azure receives only the **public** key.
+### Step 6 — Create a network security group and restrict SSH to your IP
 
-```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh"
-ssh-keygen -t rsa -b 4096 -m PEM -f $SSH_PRIVATE_KEY -C "ollama-lab" 
-```
-
-When prompted for a passphrase, choose one and keep it secure. The command creates:
-
-- Private key: `...\.ssh\ollama-lab-key.pem` (never upload or commit it).
-- Public key: `...\.ssh\ollama-lab-key.pem.pub` (provided to Azure).
-
-**Do not overwrite an existing SSH private key.** If the files already exist and belong to this VM, reuse them. If they belong to another environment, choose a new filename and update both variables.
-
-### Step 6: Identify your current public IP for restricted SSH access
+First obtain your current public IPv4 address (requires access to the external IP lookup service):
 
 ```powershell
 $MY_PUBLIC_IP = (Invoke-RestMethod -Uri "https://api.ipify.org").Trim()
 $SSH_SOURCE = "$MY_PUBLIC_IP/32"
-Write-Host "SSH will be permitted only from: $SSH_SOURCE"
+Write-Host "SSH allowed from: $SSH_SOURCE"
 ```
 
-This requests your current public IPv4 address from a third-party service. If it fails (for example, due to a VPN, proxy, or IPv6-only connection), set `$SSH_SOURCE` manually to the **actual public IPv4/CIDR** from which you will SSH. If your external IP changes, update the NSG rule before reconnecting.
-
-### Step 7: Create a network security group and restrict inbound SSH
+Create the NSG and add the **only custom inbound allow rule** for this lab:
 
 ```powershell
-az network nsg create --resource-group $RESOURCE_GROUP --name $NSG_NAME --location $LOCATION --output table
-```
+az network nsg create `
+  --resource-group $RESOURCE_GROUP `
+  --location $LOCATION `
+  --name $NSG_NAME `
+  --output table
 
-Create exactly one allow rule for SSH port **22**, restricted to your public IP:
-
-```powershell
 az network nsg rule create `
   --resource-group $RESOURCE_GROUP `
   --nsg-name $NSG_NAME `
-  --name Allow-SSH-From-My-IP `
-  --priority 1000 `
+  --name "AllowSSHFromMyIP" `
+  --priority 100 `
   --direction Inbound `
   --access Allow `
   --protocol Tcp `
@@ -177,67 +163,120 @@ az network nsg rule create `
   --output table
 ```
 
-Azure's default NSG rules deny other unsolicited inbound internet traffic. **Do not add an inbound allow rule for Ollama port 11434.**
+Do **not** create an inbound rule for Ollama port `11434`—it will be reached through SSH tunneling. If your public IP changes, update the SSH rule's source address accordingly.
 
-### Step 8: Create the Ubuntu VM
+### Step 7 — Create the public IP address
 
-The command below creates the VM and its supporting virtual network, subnet, network interface, public IP, and OS disk using Azure CLI defaults, and attaches the NSG created above. It does **not** add an unrestricted default SSH rule.
+```powershell
+az network public-ip create `
+  --resource-group $RESOURCE_GROUP `
+  --location $LOCATION `
+  --name $PUBLIC_IP_NAME `
+  --sku Standard `
+  --allocation-method Static `
+  --output table
+```
+
+Azure Standard SKU public IP addresses use static allocation. This resource is separate from the VM and may incur charges.
+
+### Step 8 — Create the Ubuntu virtual machine
 
 ```powershell
 az vm create `
   --resource-group $RESOURCE_GROUP `
-  --name $VM_NAME `
   --location $LOCATION `
+  --name $VM_NAME `
   --image $VM_IMAGE `
   --size $VM_SIZE `
   --admin-username $ADMIN_USER `
   --authentication-type ssh `
-  --ssh-key-values $SSH_PUBLIC_KEY `
+  --ssh-key-values "$SSH_KEY_PATH.pub" `
+  --os-disk-size-gb 32 `
+  --storage-sku StandardSSD_LRS `
+  --vnet-name $VNET_NAME `
+  --subnet $SUBNET_NAME `
   --nsg $NSG_NAME `
   --nsg-rule NONE `
+  --public-ip-address $PUBLIC_IP_NAME `
   --public-ip-sku Standard `
-  --storage-sku StandardSSD_LRS `
-  --os-disk-size-gb 30 `
   --output table
 ```
 
-If the selected VM size is unavailable, use a similar **2-vCPU / 8-GiB** size in the same region (or change region). Check the output for any VM creation failures before moving on.
+The command attaches the pre-created NSG, uses the SSH public key, and creates a 32-GiB Standard SSD OS disk. It does not add a broad inbound SSH rule.
 
-### Step 9: Verify VM status and obtain its public IP
-
-```powershell
-az vm show --resource-group $RESOURCE_GROUP --name $VM_NAME --show-details --output table
-az vm get-instance-view --resource-group $RESOURCE_GROUP --name $VM_NAME --query "instanceView.statuses[].displayStatus" --output table
-```
-
-Save and display the public IP:
+### Step 9 — Verify the VM and obtain its public IP
 
 ```powershell
-$AZURE_PUBLIC_IP = az vm show `
+az vm get-instance-view `
   --resource-group $RESOURCE_GROUP `
   --name $VM_NAME `
-  --show-details `
-  --query publicIps `
+  --query "instanceView.statuses[].displayStatus" `
+  --output table
+
+$AZURE_PUBLIC_IP = az network public-ip show `
+  --resource-group $RESOURCE_GROUP `
+  --name $PUBLIC_IP_NAME `
+  --query ipAddress `
   --output tsv
 
 Write-Host "Azure VM public IP: $AZURE_PUBLIC_IP"
 ```
 
-### Step 10: Verify the SSH rule and connect
+### Step 10 — Connect to the VM with your CLI-generated key
 
 ```powershell
-az network nsg rule list --resource-group $RESOURCE_GROUP --nsg-name $NSG_NAME --output table
+ssh -i $SSH_KEY_PATH "$ADMIN_USER@$AZURE_PUBLIC_IP"
 ```
 
-SSH from Windows:
+Verify the host key fingerprint before accepting the first connection. Run the Ubuntu/Ollama installation commands in **Sections 6–7** after logging in.
+
+### Step 11 — Open a separate PowerShell terminal for the SSH tunnel
+
+Run the following **on Windows**, leaving this terminal open while using Ollama:
 
 ```powershell
-ssh -i $SSH_PRIVATE_KEY "$ADMIN_USER@$AZURE_PUBLIC_IP"
+$AZURE_PUBLIC_IP = az network public-ip show --resource-group "rg-ai-course-labs" --name "pip-ollama-lab" --query ipAddress --output tsv
+$SSH_KEY_PATH = "$env:USERPROFILE\.ssh\ollama-lab-key"
+ssh -N -L 11434:127.0.0.1:11434 -i $SSH_KEY_PATH "azureuser@$AZURE_PUBLIC_IP"
 ```
 
-Once connected, proceed to **Section 6** to install Ollama and `nomic-embed-text` inside Ubuntu. Use the same SSH key for the secure tunnel in Section 8.
+In a third PowerShell terminal, verify the forwarded API:
 
-**CLI-specific note:** Because this path creates the SSH key locally, you **do not** download a private key from Azure. Section 4's key-moving instructions apply only to the Portal-generated key method.
+```powershell
+curl.exe http://127.0.0.1:11434/api/tags
+```
+
+Then continue with **Sections 9–13** to install and configure local ChromaDB. No Python application code is included in this guide.
+
+### Optional — Manage Azure compute and clean up with CLI
+
+Stop and **deallocate** the VM (releases compute resources; storage and networking may still incur costs):
+
+```powershell
+az vm deallocate --resource-group "rg-ai-course-labs" --name "vm-ollama-lab"
+```
+
+Start it again before the next session:
+
+```powershell
+az vm start --resource-group "rg-ai-course-labs" --name "vm-ollama-lab"
+```
+
+When the entire dedicated lab resource group is no longer needed, **inspect its contents before deletion**:
+
+```powershell
+az resource list --resource-group "rg-ai-course-labs" --output table
+```
+
+If it contains *only* resources you intend to remove, delete the whole group:
+
+```powershell
+az group delete --name "rg-ai-course-labs" --yes
+```
+
+**Azure CLI references:** [Create Linux VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/quick-create-cli), [VM CLI options](https://learn.microsoft.com/en-us/cli/azure/vm), [NSG rules](https://learn.microsoft.com/en-us/cli/azure/network/nsg/rule).
+
+---
 
 ## 4. Prepare the SSH key on Windows
 
@@ -471,7 +510,7 @@ The installation guide does **not** create the collection, persist records, or e
 
 ## 13. Installation verification checklist
 
-- [ ] Azure Ubuntu VM created and running.
+- [ ] Azure Ubuntu VM created and running (Azure Portal **or** Azure CLI).
 - [ ] Private SSH key downloaded and stored securely on Windows.
 - [ ] Windows PowerShell SSH login to the VM works.
 - [ ] Ubuntu packages updated.
@@ -509,35 +548,12 @@ sudo journalctl -u ollama -n 50 --no-pager
 
 1. Stop the Windows SSH tunnel using **Ctrl+C**.
 2. Disconnect from the Ubuntu SSH session with `exit`.
-3. In Azure Portal, choose **Stop** and verify the VM status becomes **Stopped (deallocated)** when not in use. Alternatively, in Windows PowerShell run:
-
-   ```powershell
-   az vm deallocate --resource-group rg-ai-course-labs --name vm-ollama-lab
-   az vm show --resource-group rg-ai-course-labs --name vm-ollama-lab --show-details --query powerState --output tsv
-   ```
-
-   Stopping the operating system alone might leave the VM allocated and billable. To restart later:
-
-   ```powershell
-   az vm start --resource-group rg-ai-course-labs --name vm-ollama-lab
-   ```
-
-   After restart, check the VM public IP again and re-establish the SSH tunnel.
+3. In Azure Portal, choose **Stop** and verify the VM status becomes **Stopped (deallocated)** when not in use. Stopping the operating system alone might leave the VM allocated and billable.
 4. Remember that disks, public IPs, and other resources may continue to incur charges even while compute is deallocated.
-5. If the environment is no longer required, delete `rg-ai-course-labs` **only after checking that the resource group contains no resources you want to keep**. CLI commands for review and optional deletion:
-
-   ```powershell
-   az resource list --resource-group rg-ai-course-labs --output table
-   # DESTRUCTIVE: run only when the entire lab resource group is no longer needed.
-   az group delete --name rg-ai-course-labs --yes
-   ```
+5. If the environment is no longer required, delete `rg-ai-course-labs` **only after checking that the resource group contains no resources you want to keep**.
 
 ## 16. Official reference documentation
 
-- [Microsoft Learn: Azure CLI quickstart for Linux VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/quick-create-cli)
-- [Microsoft Learn: Azure CLI VM command reference](https://learn.microsoft.com/en-us/cli/azure/vm)
-- [Microsoft Learn: NSG rule commands](https://learn.microsoft.com/en-us/cli/azure/network/nsg/rule)
-- [Microsoft Learn: Install Azure CLI on Windows](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-windows)
 - [Microsoft Learn: Create a Linux VM in Azure Portal](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/quick-create-portal)
 - [Microsoft Learn: SSH to Linux VMs from Windows](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/ssh-from-windows)
 - [Ollama Linux installation](https://ollama.com/download/linux)
