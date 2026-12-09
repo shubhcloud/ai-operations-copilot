@@ -1,0 +1,7 @@
+prompt_type,temperature,correct,total
+basic,0,2,2
+basic,0.7,1,2
+definitions,0,0,2
+definitions,0.7,2,2
+few_shot,0,2,2
+few_shot,0.7,2,2

@@ -1,7 +1,7 @@
 
 import json
 import csv
-
+import time
 from ai_copilot.llm_client import chat
 
 
@@ -16,7 +16,7 @@ print("==========================================")
 
 # Start with 2 tickets for testing.
 # Change this value to 20 for the full lab.
-TICKETS_TO_TEST = 2
+TICKETS_TO_TEST = 20
 
 temperatures = [0, 0.7]
 
@@ -335,6 +335,9 @@ for prompt_type in prompt_types:
                 "suggested_next_steps": next_steps,
                 "correct": correct
             })
+
+            print("\nWaiting 2 seconds before next API request...")
+            time.sleep(2)
 
 
 # ==========================================

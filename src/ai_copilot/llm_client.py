@@ -9,7 +9,7 @@ from openai import OpenAI
 load_dotenv()
 
 
-def chat(messages, temperature=0.5, max_tokens=512):
+def chat(messages, temperature=0.5, max_tokens=512,stream=False):
     """Send messages to the configured LLM."""
 
     api_key = os.getenv("LLM_API_KEY")
@@ -26,7 +26,7 @@ def chat(messages, temperature=0.5, max_tokens=512):
         api_key=api_key,
         base_url=base_url,
         timeout=60.0,
-        max_retries=2,
+        max_retries=2
     )
 
     response = client.chat.completions.create(
@@ -34,6 +34,7 @@ def chat(messages, temperature=0.5, max_tokens=512):
         messages=messages,
         temperature=temperature,
         max_tokens=max_tokens,
+        stream=stream,
         extra_body={
         "chat_template_kwargs": {
             "enable_thinking": False
