@@ -2,7 +2,7 @@
 
 **Project:** AI Operations Copilot  
 **Environment:** Windows 10 (VS Code and Python already installed) + Azure Ubuntu VM  
-**Scope:** Azure VM creation, Ollama installation, `nomic-embed-text` setup, secure connection from Windows, and local ChromaDB installation.  
+**Scope:** Azure VM creation, Ollama installation, `embeddinggemma-2:270m` setup, secure connection from Windows, and local ChromaDB installation.  
 
 > **Scope note:** This document is installation and environment configuration only. It does not contain the lab's `main.py`, runbook dataset, embedding pipeline, ChromaDB collection code, or application implementation.
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | Ubuntu virtual machine | Microsoft Azure | Hosts Ollama and the embedding model |
 | Ollama | Azure Ubuntu VM | Serves the embedding API |
-| `nomic-embed-text` | Azure Ollama | Creates text embeddings |
+| `embeddinggemma-2:270m` | Azure Ollama | Creates text embeddings |
 | SSH tunnel | Windows laptop → Azure VM | Securely forwards local port 11434 to Ollama |
 | Python and VS Code | Windows 10 laptop | Existing development environment |
 | ChromaDB | Windows Python virtual environment | Local, persistent vector storage used by later lab code |
@@ -231,12 +231,12 @@ sudo systemctl enable --now ollama
 
 For this lab, **leave Ollama listening on its default loopback address** (`127.0.0.1:11434`). Do not configure `OLLAMA_HOST=0.0.0.0` and do not expose Ollama publicly.
 
-## 7. Download and test `nomic-embed-text`
+## 7. Download and test `embeddinggemma-2:270m`
 
 On the Azure VM, download the model:
 
 ```bash
-ollama pull nomic-embed-text
+ollama pull embeddinggemma-2:270m
 ```
 
 List installed models:
@@ -256,7 +256,7 @@ Optionally verify embedding generation directly from the VM:
 ```bash
 curl http://127.0.0.1:11434/api/embed \
   -H "Content-Type: application/json" \
-  -d '{"model":"nomic-embed-text","input":"Kubernetes manages containerized applications."}'
+  -d '{"model":"embeddinggemma-2:270m","input":"Kubernetes manages containerized applications."}'
 ```
 
 The response should contain an `embeddings` array of numerical values. This confirms the model is usable; it is **not application code**.
@@ -291,7 +291,7 @@ Open **another Windows PowerShell terminal** and verify the connection:
 curl.exe http://127.0.0.1:11434/api/tags
 ```
 
-You should receive JSON listing the installed `nomic-embed-text` model.
+You should receive JSON listing the installed `embeddinggemma-2:270m` model.
 
 > **Security:** Do not create an Azure inbound NSG rule for TCP 11434. This lab accesses Ollama through the encrypted SSH tunnel.
 
@@ -366,7 +366,7 @@ Open the **existing repository-root `.env`** file and preserve the settings alre
 ```dotenv
 # Module 3 - Azure Ollama through local SSH tunnel
 OLLAMA_BASE_URL=http://127.0.0.1:11434
-EMBED_MODEL=nomic-embed-text
+EMBED_MODEL=embeddinggemma-2:270m
 
 # Local ChromaDB collection configuration
 CHROMA_COLLECTION=technical_runbooks
@@ -399,7 +399,7 @@ The installation guide does **not** create the collection, persist records, or e
 - [ ] Windows PowerShell SSH login to the VM works.
 - [ ] Ubuntu packages updated.
 - [ ] Ollama installed and its `systemd` service running.
-- [ ] `nomic-embed-text` appears in `ollama list`.
+- [ ] `embeddinggemma-2:270m` appears in `ollama list`.
 - [ ] Ollama API responds to `/api/tags` from the VM.
 - [ ] The Windows SSH tunnel remains connected.
 - [ ] `curl.exe http://127.0.0.1:11434/api/tags` works on Windows.
@@ -416,7 +416,7 @@ The installation guide does **not** create the collection, persist records, or e
 | SSH connection timeout | VM running state, public IP, NSG inbound rule for port 22, and local network firewall |
 | `ollama: command not found` | Installation completed successfully and a new Ubuntu shell has been opened if needed |
 | `ollama` service inactive | `sudo systemctl enable --now ollama` and the service logs |
-| Model missing from `/api/tags` | Run `ollama pull nomic-embed-text` on the VM |
+| Model missing from `/api/tags` | Run `ollama pull embeddinggemma-2:270m` on the VM |
 | Windows `curl.exe` connection refused | SSH tunnel not running, wrong forwarded port, or Ollama service down |
 | Windows local port 11434 already in use | Close any local process using that port or choose another local tunnel port and update `.env` |
 | `No module named chromadb` | Activate the correct project `.venv` and reinstall into that environment |
@@ -449,10 +449,10 @@ sudo journalctl -u ollama -n 50 --no-pager
 - [Microsoft Learn: SSH to Linux VMs from Windows](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/ssh-from-windows)
 - [Ollama Linux installation](https://ollama.com/download/linux)
 - [Ollama API documentation](https://docs.ollama.com/api)
-- [Ollama model: nomic-embed-text](https://ollama.com/library/nomic-embed-text)
+- [Ollama model: embeddinggemma-2:270m](https://ollama.com/library/embeddinggemma-2%3A270m)
 - [Chroma installation](https://cookbook.chromadb.dev/core/install/)
 - [Chroma clients and persistent storage](https://cookbook.chromadb.dev/core/clients/)
 
 ---
 
-**Installation complete:** Azure hosts Ollama and `nomic-embed-text`; Windows can reach the API through an SSH tunnel; ChromaDB and related Python packages are installed in the existing course virtual environment. Application implementation is covered in the separate Lab 1 code guide.
+**Installation complete:** Azure hosts Ollama and `embeddinggemma-2:270m`; Windows can reach the API through an SSH tunnel; ChromaDB and related Python packages are installed in the existing course virtual environment. Application implementation is covered in the separate Lab 1 code guide.
